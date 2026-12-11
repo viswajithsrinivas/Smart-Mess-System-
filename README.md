@@ -2,7 +2,7 @@
 
 A Smart Mess Billing and Queue Management System for the college mess. It runs as a single web page on one phone at the mess entrance. Every student has a QR code on their ID card.
 
-Live site: [paste your GitHub Pages link here]
+Live site: https://viswajithsrinivas.github.io/Smart-Mess-System-/
 
 ## Problem statement
 
