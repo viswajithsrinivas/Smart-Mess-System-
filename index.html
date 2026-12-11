@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Smart Mess</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F4EE;color:#1B1B1A;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:22px;margin:0}
+.sub{font-size:13px;color:#5B5A55}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card{background:#fff;border:1px solid #E4E0D5;border-radius:16px;padding:14px;margin-bottom:12px}
+.lbl{font-size:13px;color:#5B5A55}
+.big{font-size:28px;font-weight:700;line-height:1.15}
+.bar{height:10px;border-radius:99px;background:#E9E5DA;overflow:hidden;margin-top:8px}
+.bar>div{height:100%;border-radius:99px;background:#1F7A4D;transition:width .3s}
+.row{display:flex;gap:12px}
+.row>.card{flex:1;min-width:0}
+.between{display:flex;justify-content:space-between;align-items:flex-end}
+.cam{position:relative;background:#111;border-radius:16px;overflow:hidden;aspect-ratio:4/3;margin-bottom:8px}
+.cam video{width:100%;height:100%;object-fit:cover;display:block}
+.frame{position:absolute;inset:18% 22%;border:3px solid rgba(255,255,255,.85);border-radius:16px;pointer-events:none}
+.camMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;color:#fff;font-size:14px}
+.manual{display:flex;gap:8px;margin-bottom:12px}
+input,textarea,select{font:inherit;padding:11px;border:1px solid #CFC9B8;border-radius:10px;background:#fff;width:100%;color:#1B1B1A}
+textarea{min-height:150px;font-size:13px;font-family:ui-monospace,Menlo,monospace}
+button{font:inherit;font-weight:600;min-height:46px;padding:0 16px;border:0;border-radius:12px;background:#1B1B1A;color:#fff;cursor:pointer}
+button.alt{background:#fff;color:#1B1B1A;border:1px solid #CFC9B8}
+button.blue{background:#2B59C3}
+button.red{background:#B3261E}
+.res{border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid #E4E0D5;background:#fff;min-height:150px}
+.tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;color:#fff;padding:5px 10px;border-radius:99px;background:#5B5A55}
+.res .t{font-size:21px;font-weight:700;margin:10px 0 6px}
+.res .m{font-size:15px;line-height:1.4;color:#34332F;margin-bottom:10px}
+.res.ok{background:#E3F3EA;border-color:#B7DCC7}.res.ok .tag{background:#1F7A4D}
+.res.pay{background:#FFF1D6;border-color:#EBCB8A}.res.pay .tag{background:#8A5200}
+.res.bad{background:#FBE3E0;border-color:#EDB5AF}.res.bad .tag{background:#B3261E}
+.res.tok{background:#E4ECFA;border-color:#B5C7EC}.res.tok .tag{background:#2B59C3}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{background:#E4ECFA;color:#1d3f94;border-radius:99px;padding:4px 10px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip button{min-height:0;padding:0 4px;background:none;color:#1d3f94;font-size:16px;line-height:1}
+.stat{background:#1B1B1A;color:#fff;border-radius:16px;padding:16px;margin-bottom:12px}
+.stat .big{font-size:44px}
+.grid2{display:flex;gap:12px;margin-bottom:12px}
+.grid2>div{flex:1;border-radius:16px;padding:14px}
+.line{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #E4E0D5}
+.line:last-child{border:0}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #E4E0D5;display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border-radius:0;background:none;color:#5B5A55;min-height:58px;font-size:14px}
+nav button.on{color:#2B59C3;box-shadow:inset 0 3px 0 #2B59C3}
+.hide{display:none}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:#5B5A55;margin-bottom:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:12px;color:#5B5A55;line-height:1.5}
+#qrwrap{display:none;position:fixed;inset:0;background:#fff;z-index:50;overflow:auto;padding:14px}
+#qrwrap.show{display:block}
+.qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.qrc{border:1px dashed #999;border-radius:8px;padding:8px;text-align:center;font-size:13px;break-inside:avoid}
+.qrc img{width:120px;height:120px}
+@media print{
+ body>*:not(#qrwrap){display:none!important}
+ #qrwrap{position:static;display:block!important;padding:0}
+ #qrwrap .noprint{display:none}
+}
+</style>
+<script src="https://unpkg.com/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>if(typeof qrcode!=='function'){document.write('<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"><\/script>');}</script>
+</head>
+<body>
+<div id="app">
+<header>
+ <div><h1>Smart Mess</h1><div class="sub" id="clock"></div></div>
+</header>
+
+<section id="v-scan">
+ <div class="card">
+  <div class="between">
+   <div><div class="lbl">Seats taken</div><div class="big" id="seatTxt">0 / 200</div></div>
+   <div style="font-weight:700" id="seatFree"></div>
+  </div>
+  <div class="bar"><div id="seatBar" style="width:0%"></div></div>
+  <div class="note" style="margin-top:8px" id="seatNote"></div>
+ </div>
+
+ <div class="cam">
+  <video id="video" playsinline muted></video>
+  <div class="frame"></div>
+  <div class="camMsg" id="camMsg">Starting camera…</div>
+ </div>
+ <div class="manual">
+  <input id="manualIn" placeholder="Camera trouble? Type roll number" autocapitalize="characters" autocomplete="off">
+  <button id="manualGo" style="min-width:70px">Go</button>
+ </div>
+
+ <div class="res" id="res"></div>
+
+ <div class="row">
+  <div class="card">
+   <div class="lbl">Now calling</div>
+   <div class="chips" id="calledChips"></div>
+   <div class="lbl" style="margin-top:10px">Waiting</div>
+   <div id="waitTxt" style="font-size:14px;margin-top:4px"></div>
+  </div>
+  <div class="card">
+   <div class="lbl">Food left</div>
+   <div class="big" id="foodTxt">0</div>
+   <div class="bar"><div id="foodBar" style="width:0%"></div></div>
+   <div id="foodNote" style="font-size:12px;font-weight:700;color:#8A5200;margin-top:6px"></div>
+  </div>
+ </div>
+
+ <div class="card">
+  <div class="lbl">Initial portions cooked (enter at the start)</div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+   <input id="foodIn" type="number" inputmode="numeric" placeholder="e.g. 250">
+   <button id="foodSet" class="blue" style="min-width:110px">Set</button>
+  </div>
+  <div class="note" id="foodMsg" style="margin-top:6px"></div>
+ </div>
+ <div class="card">
+  <div class="between"><div class="lbl">Extra portions made later</div><div style="font-weight:700" id="extraTxt">0 so far</div></div>
+  <div style="display:flex;gap:8px;margin-top:8px">
+   <input id="extraIn" type="number" inputmode="numeric" placeholder="e.g. 30">
+   <button id="extraAdd" class="blue" style="min-width:110px">Add</button>
+  </div>
+  <div class="note" id="extraMsg" style="margin-top:6px">Each time more food is made, type how many and tap Add.</div>
+ </div>
+</section>
+
+<section id="v-report" class="hide">
+ <h1 style="margin-bottom:12px">End-of-meal report</h1>
+ <div class="stat"><div style="font-size:13px;color:#D8D4C8">Total students who ate</div><div class="big" id="rTotal">0</div></div>
+ <div class="grid2">
+  <div style="background:#E3F3EA;color:#145C38"><div style="font-size:13px">Hostelers</div><div class="big" id="rHost">0</div></div>
+  <div style="background:#FFF1D6;color:#6B4000"><div style="font-size:13px">Day scholars</div><div class="big" id="rDay">0</div></div>
+ </div>
+ <div class="card">
+  <div class="lbl">Money that should have been collected</div>
+  <div class="big" id="rMoney">₹0</div>
+  <div class="lbl" id="rMoneyNote"></div>
+ </div>
+ <div class="card">
+  <div class="line"><span>Initial portions cooked</span><b id="rCooked">0</b></div>
+  <div class="line"><span>Extra portions made</span><b id="rExtraMade">0</b></div>
+  <div class="line"><span>Total portions cooked</span><b id="rTotalCooked">0</b></div>
+  <div class="line"><span>Portions left over</span><b id="rLeft">0</b></div>
+  <div class="line hide" id="rExtraLine"><span>Extra portions needed (at least)</span><b id="rExtra" style="color:#B3261E">0</b></div>
+ </div>
+ <div class="card"><div class="lbl" style="margin-bottom:6px">Payment records (day scholars)</div><div id="rPayList" style="font-size:14px"></div></div>
+ <button class="alt" id="copyRep" style="width:100%">Copy report as text</button>
+</section>
+
+<section id="v-setup" class="hide">
+ <h1 style="margin-bottom:12px">Setup</h1>
+ <div class="card">
+  <div class="two">
+   <div class="field"><label>Day scholar price (₹)</label><input id="sPrice" type="number" inputmode="numeric"></div>
+   <div class="field"><label>Total seats</label><input id="sSeats" type="number" inputmode="numeric"></div>
+   <div class="field"><label>Seat frees after (minutes)</label><input id="sMin" type="number" inputmode="numeric"></div>
+   <div class="field"><label>Initial portions cooked</label><input id="sCooked" type="number" inputmode="numeric"></div>
+  </div>
+  <div class="field">
+   <label>Students (one per line: roll number, name, H or D)</label>
+   <textarea id="sStudents" spellcheck="false" placeholder="412626111111, Student Name, D&#10;412626222222, Student Name, H"></textarea>
+   <div class="note">H = hosteler (free), D = day scholar (pays). The QR on each ID card must contain the roll number. You can paste straight from Excel.</div>
+  </div>
+  <button id="saveSet" class="blue" style="width:100%">Save settings</button>
+  <div class="note" id="saveMsg" style="margin-top:8px"></div>
+ </div>
+ <div class="card">
+  <button id="showQr" class="alt" style="width:100%;margin-bottom:10px">Show / print QR codes for students</button>
+  <button id="newMeal" class="red" style="width:100%">Start a new meal (clear today's entries)</button>
+  <div class="note" style="margin-top:8px">Data is saved on this phone only. Use "Start a new meal" before each lunch or dinner.</div>
+ </div>
+</section>
+</div>
+
+<nav>
+ <button id="n-scan" class="on">Scan</button>
+ <button id="n-report">Report</button>
+ <button id="n-setup">Setup</button>
+</nav>
+
+<div id="qrwrap">
+ <div class="noprint" style="display:flex;gap:8px">
+  <button id="qrPrint" class="blue">Print</button>
+  <button id="qrClose" class="alt">Close</button>
+ </div>
+ <div class="qrgrid" id="qrgrid"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var KEY='smartmess.v1';
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(id){return document.getElementById(id);}
+
+var DEFAULT={
+ settings:{price:70,seats:200,minutes:20,cooked:0},
+ students:[],
+ served:{},tokens:[],called:[],nextToken:1,turned:{},extra:0,payments:[]
+};
+function load(){
+ try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.settings&&s.students){
+  s.served=s.served||{};s.tokens=s.tokens||[];s.called=s.called||[];s.nextToken=s.nextToken||1;s.turned=s.turned||{};s.extra=s.extra||0;s.payments=s.payments||[];return s;}}catch(e){}
+ return JSON.parse(JSON.stringify(DEFAULT));
+}
+var S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+function now(){return Date.now();}
+function servedCount(){return Object.keys(S.served).length;}
+function countType(t){var n=0;for(var k in S.served){if(S.served[k].type===t)n++;}return n;}
+function occupied(){var lim=S.settings.minutes*60000,n=0,t=now();for(var k in S.served){if(t-S.served[k].t<lim)n++;}return n;}
+function totalCooked(){return S.settings.cooked+S.extra;}
+function foodLeft(){return totalCooked()-servedCount();}
+function findStudent(code){var c=code.trim().toUpperCase();for(var i=0;i<S.students.length;i++){if(S.students[i].roll.toUpperCase()===c)return S.students[i];}return null;}
+
+function estWaitText(j){
+ var lim=S.settings.minutes*60000,t=now(),rel=[];
+ for(var k in S.served){var r=S.served[k].t+lim;if(r>t)rel.push(r);}
+ rel.sort(function(a,b){return a-b;});
+ var free=Math.max(S.settings.seats-rel.length,0);
+ var need=S.called.length+j+1-free;
+ if(need<=0)return 'less than 1 min';
+ if(need>rel.length)return null;
+ var mins=Math.ceil((rel[need-1]-t)/60000);
+ return mins<=1?'about 1 min':'about '+mins+' min';
+}
+var result=null;
+function setResult(cls,tag,title,msg,pay){result={cls:cls,tag:tag,title:title,msg:msg,pay:!!pay};renderResult();
+ try{if(navigator.vibrate)navigator.vibrate(cls==='ok'?60:[80,60,80]);}catch(e){}}
+
+function removeFromQueues(roll){
+ S.tokens=S.tokens.filter(function(t){return t.roll!==roll;});
+ S.called=S.called.filter(function(t){return t.roll!==roll;});
+}
+function enter(st){
+ S.served[st.roll]={t:now(),type:st.type};
+ if(st.type==='D')S.payments.push({roll:st.roll,name:st.name,t:now(),amount:S.settings.price});
+ removeFromQueues(st.roll);
+ save();
+ if(st.type==='H')setResult('ok','HOSTELER',st.name+' · '+st.roll,'Free entry. Let them in.');
+ else setResult('ok','PAID',st.name+' · '+st.roll,'Payment counted. Let them in.');
+ renderAll();
+}
+function handleCode(raw){
+ var code=String(raw||'').trim();
+ if(!code)return;
+ var st=findStudent(code);
+ if(!st){setResult('bad','NOT FOUND',code.slice(0,40),'This QR is not in the student list.');return;}
+ var label=st.name+' · '+st.roll;
+ if(S.served[st.roll]){setResult('bad','ALREADY SERVED',label,'Already ate this meal. Do not let in.');return;}
+ if(totalCooked()<=0){setResult('bad','SET PORTIONS','No food entered yet','Enter the initial portions cooked first.');return;}
+ if(foodLeft()<=0){S.turned[st.roll]=1;save();setResult('bad','STOP ENTRY','Food finished','No portions left. Entry is closed.');renderAll();return;}
+ var existing=null;
+ for(var i=0;i<S.tokens.length;i++){if(S.tokens[i].roll===st.roll)existing=S.tokens[i];}
+ if(existing){setResult('tok','TOKEN #'+existing.no,label,'Already in the queue. Ask them to wait for their number.');return;}
+ var isCalled=S.called.some(function(t){return t.roll===st.roll;});
+ if(occupied()>=S.settings.seats&&!isCalled){
+  var tok={no:S.nextToken++,roll:st.roll};
+  S.tokens.push(tok);save();
+  var est=estWaitText(S.tokens.length-1);
+  setResult('tok','TOKEN #'+tok.no,label,'Mess is full. Ask them to wait. Their number will be called when a seat frees up.'+(est?' Estimated wait: '+est+'.':''));
+  renderAll();return;
+ }
+ if(st.type==='D'){
+  result={cls:'pay',tag:'DAY SCHOLAR',title:label,msg:'Collect ₹'+S.settings.price+'. Point to the UPI QR on the wall. Tap below once they show the payment.',pay:true,student:st};
+  renderResult();
+  try{if(navigator.vibrate)navigator.vibrate(60);}catch(e){}
+  return;
+ }
+ enter(st);
+}
+
+function renderResult(){
+ var r=$('res');
+ if(!result){r.className='res';r.innerHTML='<span class="tag">READY</span><div class="t">Ready to scan</div><div class="m">'+esc(!S.students.length?'No students yet. Go to Setup and add students.':(totalCooked()<=0?'Enter the initial portions cooked below to start.':'Point the camera at the QR on a student ID card.'))+'</div>';return;}
+ r.className='res '+result.cls;
+ r.innerHTML='<span class="tag">'+esc(result.tag)+'</span><div class="t">'+esc(result.title)+'</div><div class="m">'+esc(result.msg)+'</div>'+
+  (result.pay?'<div style="display:flex;gap:8px"><button id="paidBtn" style="flex:1">Paid — let in</button><button id="cancelBtn" class="alt">Cancel</button></div>':'');
+ if(result.pay){
+  $('paidBtn').onclick=function(){var st=result.student;result=null;enter(st);};
+  $('cancelBtn').onclick=function(){result=null;renderResult();};
+ }
+}
+
+function renderTop(){
+ var occ=occupied(),seats=S.settings.seats;
+ $('seatTxt').textContent=occ+' / '+seats;
+ var free=Math.max(seats-occ,0);
+ $('seatFree').textContent=free+' free';
+ $('seatFree').style.color=free===0?'#B3261E':'#1F7A4D';
+ var bar=$('seatBar');bar.style.width=Math.min(100,Math.round(occ/seats*100))+'%';
+ bar.style.background=occ>=seats?'#B3261E':(occ>=seats*0.85?'#8A5200':'#1F7A4D');
+ $('seatNote').textContent='Each seat frees up '+S.settings.minutes+' minutes after entry';
+ var d=new Date();$('clock').textContent=d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+function renderQueue(){
+ var c=$('calledChips');c.innerHTML='';
+ if(!S.called.length){c.innerHTML='<span style="font-size:14px;color:#5B5A55">nobody</span>';}
+ S.called.forEach(function(t){
+  var s=document.createElement('span');s.className='chip';s.textContent='#'+t.no;
+  var b=document.createElement('button');b.textContent='×';b.setAttribute('aria-label','Remove token '+t.no);
+  b.onclick=function(){S.called=S.called.filter(function(x){return x.no!==t.no;});save();renderAll();};
+  s.appendChild(b);c.appendChild(s);
+ });
+ var w=$('waitTxt');w.innerHTML='';
+ if(!S.tokens.length){w.textContent='nobody';}
+ S.tokens.slice(0,5).forEach(function(t,i){var d=document.createElement('div');var e=estWaitText(i);d.textContent='#'+t.no+(e?' · '+e:'');d.style.padding='2px 0';w.appendChild(d);});
+ if(S.tokens.length>5){var m=document.createElement('div');m.className='note';m.textContent='+'+(S.tokens.length-5)+' more';w.appendChild(m);}
+}
+function renderFood(){
+ var left=Math.max(foodLeft(),0),cooked=totalCooked();
+ $('extraTxt').textContent=S.extra+' so far';
+ $('foodTxt').innerHTML=left+' <span style="font-size:13px;font-weight:500;color:#5B5A55">of '+cooked+'</span>';
+ var bar=$('foodBar');bar.style.width=(cooked?Math.round(left/cooked*100):0)+'%';
+ var low=left<=Math.max(10,Math.round(cooked*0.1));
+ bar.style.background=low?'#8A5200':'#1F7A4D';
+ $('foodNote').textContent=cooked<=0?'Enter portions to start':(left<=0?'Finished. Entry stopped':(low?'Running low':''));
+}
+function renderReport(){
+ var total=servedCount(),h=countType('H'),d=countType('D'),price=S.settings.price;
+ $('rTotal').textContent=total;$('rHost').textContent=h;$('rDay').textContent=d;
+ var money=S.payments.reduce(function(a,p){return a+p.amount;},0);
+ $('rMoney').textContent='₹'+money.toLocaleString('en-IN');
+ $('rMoneyNote').textContent=S.payments.length+' day scholars paid';
+ var pl=$('rPayList');pl.innerHTML='';
+ if(!S.payments.length){pl.textContent='No payments yet.';}
+ S.payments.slice().reverse().forEach(function(p){var row=document.createElement('div');row.className='line';var a=document.createElement('span');a.textContent=p.name+' · '+p.roll+' · '+new Date(p.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});var b=document.createElement('b');b.textContent='₹'+p.amount;row.appendChild(a);row.appendChild(b);pl.appendChild(row);});
+ $('rCooked').textContent=S.settings.cooked;$('rExtraMade').textContent=S.extra;$('rTotalCooked').textContent=totalCooked();
+ var left=Math.max(totalCooked()-total,0);$('rLeft').textContent=left;
+ var extra=Object.keys(S.turned).length;
+ $('rExtraLine').className=extra>0?'line':'line hide';$('rExtra').textContent=extra;
+}
+function reportText(){
+ var total=servedCount(),h=countType('H'),d=countType('D'),price=S.settings.price;
+ var left=Math.max(totalCooked()-total,0),extra=Object.keys(S.turned).length;
+ var lines=['Mess report — '+new Date().toLocaleString(),'Total students: '+total,'Hostelers: '+h,'Day scholars: '+d,
+  'Money collected: ₹'+S.payments.reduce(function(a,p){return a+p.amount;},0)+' ('+S.payments.length+' day scholars paid)','Initial portions cooked: '+S.settings.cooked,'Extra portions made: '+S.extra,'Total portions cooked: '+totalCooked(),'Portions left over: '+left];
+ if(extra>0)lines.push('Extra portions needed (at least): '+extra);
+ lines.push('Payment records:');
+ S.payments.forEach(function(p){lines.push(' - '+p.name+' ('+p.roll+') '+new Date(p.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' ₹'+p.amount);});
+ return lines.join('\n');
+}
+function renderAll(){if(!result)renderResult();renderTop();renderQueue();renderFood();renderReport();}
+
+function tick(){
+ var changed=false,free=S.settings.seats-occupied();
+ S.called=S.called.filter(function(t){return !S.served[t.roll];});
+ while(S.tokens.length&&S.called.length<free){S.called.push(S.tokens.shift());changed=true;}
+ if(changed)save();
+ renderAll();
+}
+setInterval(tick,1000);
+
+/* views */
+var views=['scan','report','setup'],cur='scan';
+function show(v){
+ cur=v;
+ views.forEach(function(x){$('v-'+x).className=(x===v)?'':'hide';$('n-'+x).className=(x===v)?'on':'';});
+ if(v==='scan')startCam();else stopCam();
+ if(v==='scan'&&document.activeElement!==$('foodIn'))$('foodIn').value=S.settings.cooked||'';
+ if(v==='setup')fillSetup();
+ renderAll();window.scrollTo(0,0);
+}
+views.forEach(function(v){$('n-'+v).onclick=function(){show(v);};});
+
+/* camera */
+var stream=null,camOn=false,detector=null,lastCode='',lastTime=0,busy=false,lastFrame=0;
+try{if('BarcodeDetector' in window)detector=new BarcodeDetector({formats:['qr_code']});}catch(e){detector=null;}
+var canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+function camMsg(t){var m=$('camMsg');m.textContent=t||'';m.style.display=t?'flex':'none';}
+async function startCam(){
+ if(camOn)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('Camera needs the https:// link. Use the box below to type a roll number.');return;}
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  var v=$('video');v.srcObject=stream;await v.play();
+  camOn=true;camMsg('');requestAnimationFrame(loop);
+ }catch(e){camMsg('Camera blocked or not available. Allow camera permission, or type the roll number below.');}
+}
+function stopCam(){
+ camOn=false;
+ if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
+ var v=$('video');v.srcObject=null;
+}
+async function loop(ts){
+ if(!camOn)return;
+ requestAnimationFrame(loop);
+ if(busy||ts-lastFrame<140)return;
+ lastFrame=ts;
+ var v=$('video');if(v.readyState<2||!v.videoWidth)return;
+ busy=true;
+ try{
+  var text=null;
+  if(detector){
+   try{var r=await detector.detect(v);if(r&&r.length)text=r[0].rawValue;}catch(e){detector=null;}
+  }
+  if(!detector&&text===null&&window.jsQR){
+   var w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);
+   canvas.width=w;canvas.height=h;ctx.drawImage(v,0,0,w,h);
+   var img=ctx.getImageData(0,0,w,h);
+   var q=jsQR(img.data,w,h,{inversionAttempts:'dontInvert'});
+   if(q)text=q.data;
+  }
+  if(text)onScan(text);
+ }catch(e){}
+ busy=false;
+}
+function onScan(text){
+ var t=now();
+ if(text===lastCode&&t-lastTime<3000){lastTime=t;return;}
+ lastCode=text;lastTime=t;
+ handleCode(text);
+}
+$('manualGo').onclick=function(){var i=$('manualIn');handleCode(i.value);i.value='';};
+$('manualIn').addEventListener('keydown',function(e){if(e.key==='Enter'){$('manualGo').click();}});
+
+$('foodSet').onclick=function(){
+ var v=parseInt($('foodIn').value,10);
+ if(!(v>=0)){$('foodMsg').textContent='Type a number of portions.';return;}
+ S.settings.cooked=v;save();renderAll();
+ $('foodMsg').textContent='Initial portions set to '+v+'. Left now: '+Math.max(foodLeft(),0)+'.';
+};
+$('extraAdd').onclick=function(){
+ var v=parseInt($('extraIn').value,10);
+ if(!(v>0)){$('extraMsg').textContent='Type how many extra portions you made.';return;}
+ S.extra+=v;save();$('extraIn').value='';renderAll();
+ $('extraMsg').textContent='Added '+v+'. Extra so far: '+S.extra+'. Left now: '+Math.max(foodLeft(),0)+'.';
+};
+/* setup */
+function fillSetup(){
+ $('sPrice').value=S.settings.price;$('sSeats').value=S.settings.seats;$('sMin').value=S.settings.minutes;$('sCooked').value=S.settings.cooked;
+ $('sStudents').value=S.students.map(function(s){return s.roll+','+s.name+','+s.type;}).join('\n');
+ $('saveMsg').textContent='';
+}
+function parseStudents(txt){
+ var out=[],seen={};
+ txt.split(/\r?\n/).forEach(function(line){
+  line=line.trim();if(!line)return;
+  var p=line.split(/[\t,;]+/).map(function(s){return s.trim();});
+  if(p.length<3)return;
+  var roll=p[0];if(!roll||roll.toLowerCase()==='roll'||seen[roll.toUpperCase()])return;
+  seen[roll.toUpperCase()]=1;
+  out.push({roll:roll,name:p[1],type:/^h/i.test(p[2])?'H':'D'});
+ });
+ return out;
+}
+$('saveSet').onclick=function(){
+ var price=parseInt($('sPrice').value,10),seats=parseInt($('sSeats').value,10),min=parseInt($('sMin').value,10),cooked=parseInt($('sCooked').value,10);
+ if(!(price>=0)||!(seats>0)||!(min>0)||!(cooked>=0)){$('saveMsg').textContent='Please fill all four numbers.';return;}
+ var list=parseStudents($('sStudents').value);
+ if(!list.length){$('saveMsg').textContent='Add at least one student (roll, name, H or D).';return;}
+ S.settings={price:price,seats:seats,minutes:min,cooked:cooked};S.students=list;save();
+ var hn=list.filter(function(s){return s.type==='H';}).length;
+ $('saveMsg').textContent='Saved. '+list.length+' students ('+hn+' hostelers, '+(list.length-hn)+' day scholars).';
+ renderAll();
+};
+$('newMeal').onclick=function(){
+ if(!confirm('Clear today\'s entries, tokens and report? Settings and students stay.'))return;
+ S.served={};S.tokens=[];S.called=[];S.nextToken=1;S.turned={};S.extra=0;S.payments=[];result=null;save();renderResult();renderAll();
+ $('saveMsg').textContent='New meal started.';
+};
+$('copyRep').onclick=function(){
+ var t=reportText();
+ if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){$('copyRep').textContent='Copied';setTimeout(function(){$('copyRep').textContent='Copy report as text';},1500);});}
+ else{prompt('Copy this report:',t);}
+};
+
+/* QR sheet */
+$('showQr').onclick=function(){
+ var g=$('qrgrid');g.innerHTML='';
+ if(typeof qrcode!=='function'){g.textContent='QR library could not load. Check your internet and try again.';}
+ else S.students.forEach(function(s){
+  var q=qrcode(0,'M');q.addData(s.roll);q.make();
+  var d=document.createElement('div');d.className='qrc';
+  var img=document.createElement('img');img.alt='QR for '+s.roll;img.src=q.createDataURL(4,2);
+  var n=document.createElement('div');n.style.fontWeight='700';n.textContent=s.roll;
+  var m=document.createElement('div');m.textContent=s.name+' ('+s.type+')';
+  d.appendChild(img);d.appendChild(n);d.appendChild(m);g.appendChild(d);
+ });
+ $('qrwrap').className='show';
+};
+$('qrClose').onclick=function(){$('qrwrap').className='';};
+$('qrPrint').onclick=function(){window.print();};
+
+renderResult();renderAll();show('scan');
+})();
+</script>
+</body>
+</html>
